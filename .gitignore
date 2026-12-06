@@ -1,0 +1,4 @@
+# Secrets : ne jamais publier
+.vault_pass
+keys/
+*.retry

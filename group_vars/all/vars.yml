@@ -28,3 +28,14 @@ mc_view_distance: 8
 mc_online_mode: true
 mc_rcon_port: 25575
 mc_rcon_password: "{{ vault_rcon_password }}"   # secret, voir vault.yml
+
+# --- Sauvegardes (rôle backup) ---
+backup_user: backup
+backup_dir: /srv/backups                     # sur CT-backup
+backup_staging_dir: /var/backups/minecraft   # dossier temporaire sur CT-mc
+backup_retention_days: 7
+backup_force: false                          # true : refait une sauvegarde même s'il y en a déjà une
+
+# --- Portail web (rôle portail) ---
+vm_public_ip: "192.168.119.1"                # adresse de la VM vue par les joueurs (à adapter)
+portal_server_address: "{{ vm_public_ip }}"

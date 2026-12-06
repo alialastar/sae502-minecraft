@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <title>{{ mc_motd }}</title>
+  <style>
+    body { font-family: sans-serif; max-width: 40em; margin: 3em auto; }
+    code { background: #eee; padding: 0.2em 0.4em; }
+  </style>
+</head>
+<body>
+  <h1>Serveur Minecraft - {{ mc_motd }}</h1>
+  <ul>
+    <li>Adresse du serveur : <code>{{ portal_server_address }}:{{ mc_port }}</code></li>
+    <li>Version : {{ mc_version }}</li>
+    <li>Dernière sauvegarde du monde : {{ portal_last_backup_text }}</li>
+  </ul>
+  <p><small>Page générée par Ansible (rôle portail) - SAÉ 5.02</small></p>
+</body>
+</html>

@@ -9,3 +9,8 @@
   hosts: mc
   roles:
     - minecraft
+
+- name: Portail web
+  hosts: web
+  roles:
+    - portail

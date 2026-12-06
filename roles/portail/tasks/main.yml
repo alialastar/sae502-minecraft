@@ -1,0 +1,47 @@
+---
+- name: Installer Apache
+  ansible.builtin.apt:
+    name: apache2
+    state: present
+    update_cache: true
+
+- name: Définir le nom du serveur Apache
+  ansible.builtin.copy:
+    dest: /etc/apache2/conf-available/servername.conf
+    content: "ServerName localhost\n"
+    mode: "0644"
+
+- name: Activer cette configuration
+  ansible.builtin.command: a2enconf servername
+  args:
+    creates: /etc/apache2/conf-enabled/servername.conf
+
+# La date de dernière sauvegarde est lue sur CT-backup (depuis CT-web).
+- name: Chercher les sauvegardes sur CT-backup
+  ansible.builtin.find:
+    paths: "{{ backup_dir }}"
+    patterns: "world_*.tar.gz"
+  delegate_to: "{{ groups['backup'][0] }}"
+  register: portail_archives
+
+- name: Calculer le texte de la dernière sauvegarde
+  ansible.builtin.set_fact:
+    portal_last_backup_text: >-
+      {{ (portail_archives.files | sort(attribute='mtime') | last).mtime | int | strftime('%d/%m/%Y à %H:%M')
+         if portail_archives.matched > 0 else 'aucune sauvegarde pour le moment' }}
+
+- name: Générer la page du portail (modèle Jinja2)
+  ansible.builtin.template:
+    src: index.html.j2
+    dest: /var/www/html/index.html
+    mode: "0644"
+
+- name: Apache tourne-t-il ?
+  ansible.builtin.command: pgrep -x apache2
+  register: apache_status
+  failed_when: false
+  changed_when: false
+
+- name: Démarrer Apache s'il est arrêté
+  ansible.builtin.command: apache2ctl start
+  when: apache_status.rc != 0

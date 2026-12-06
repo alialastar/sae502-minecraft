@@ -1,5 +1,7 @@
 ---
-# Point d'entrée du déploiement. Ordre : common avant tout, puis minecraft.
+# Point d'entrée du déploiement.
+# Ordre : common avant tout ; minecraft avant backup et portail ;
+# backup avant portail (le portail affiche la date de dernière sauvegarde).
 - name: Socle commun (les 3 machines)
   hosts: all
   roles:
@@ -9,6 +11,22 @@
   hosts: mc
   roles:
     - minecraft
+
+- name: Sauvegarde - destination (CT-backup)
+  hosts: backup
+  tasks:
+    - name: Préparer la destination des sauvegardes
+      ansible.builtin.import_role:
+        name: backup
+        tasks_from: destination
+
+- name: Sauvegarde - source (CT-mc)
+  hosts: mc
+  tasks:
+    - name: Préparer la sauvegarde du monde
+      ansible.builtin.import_role:
+        name: backup
+        tasks_from: source
 
 - name: Portail web
   hosts: web

@@ -27,7 +27,7 @@
 - name: Calculer le texte de la dernière sauvegarde
   ansible.builtin.set_fact:
     portal_last_backup_text: >-
-      {{ (portail_archives.files | sort(attribute='mtime') | last).mtime | int | strftime('%d/%m/%Y à %H:%M')
+      {{ ('%d/%m/%Y à %H:%M' | strftime((portail_archives.files | sort(attribute='mtime') | last).mtime | int))
          if portail_archives.matched > 0 else 'aucune sauvegarde pour le moment' }}
 
 - name: Générer la page du portail (modèle Jinja2)

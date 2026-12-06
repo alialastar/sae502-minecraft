@@ -31,6 +31,22 @@
         volumes: ["sae502_backup_data:/srv/backups"] # les sauvegardes aussi
 
   tasks:
+
+    - name: Créer le dossier des clés
+      ansible.builtin.file:
+        path: "{{ playbook_dir }}/keys"
+        state: directory
+        mode: "0700"
+
+    - name: Générer la clé SSH d'Ansible (CT-manager vers les autres conteneurs)
+      ansible.builtin.command:
+        argv: [ssh-keygen, -t, ed25519, -N, "", -C, sae502-manager, -f, "{{ playbook_dir }}/keys/id_ed25519"]
+        creates: "{{ playbook_dir }}/keys/id_ed25519"
+
+    - name: Générer la clé dédiée aux sauvegardes (CT-mc vers CT-backup)
+      ansible.builtin.command:
+        argv: [ssh-keygen, -t, ed25519, -N, "", -C, sae502-backup, -f, "{{ playbook_dir }}/keys/id_backup"]
+        creates: "{{ playbook_dir }}/keys/id_backup"
     - name: Construire l'image de base
       community.docker.docker_image:
         name: sae502-base

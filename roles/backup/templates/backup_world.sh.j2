@@ -1,0 +1,30 @@
+#!/usr/bin/env bash
+# Sauvegarde du monde Minecraft (généré par Ansible, rôle backup).
+set -euo pipefail
+
+MC_DIR="{{ mc_dir }}"
+STAGING="{{ backup_staging_dir }}"
+DEST="{{ backup_user }}@{{ ip_backup }}"
+DEST_DIR="{{ backup_dir }}"
+SSH_CMD="ssh -i /root/.ssh/id_backup -o StrictHostKeyChecking=accept-new"
+RCON="/usr/local/bin/mc-rcon"
+ARCHIVE="${STAGING}/world_$(date +%Y%m%d-%H%M%S).tar.gz"
+
+mkdir -p "$STAGING"
+
+# 1) Figer l'écriture du monde via RCON (réactivée quoi qu'il arrive)
+trap '$RCON "save-on" >/dev/null || true' EXIT
+$RCON "save-off" >/dev/null
+$RCON "save-all flush" >/dev/null
+
+# 2) Archive du monde
+tar -czf "$ARCHIVE" -C "$MC_DIR" world
+$RCON "save-on" >/dev/null
+
+# 3) Transfert vers CT-backup
+rsync -a --remove-source-files -e "$SSH_CMD" "$ARCHIVE" "${DEST}:${DEST_DIR}/"
+
+# 4) Purge des archives de plus de {{ backup_retention_days }} jours sur CT-backup
+$SSH_CMD "$DEST" "find ${DEST_DIR} -name 'world_*.tar.gz' -mtime +{{ backup_retention_days }} -delete"
+
+echo "Sauvegarde OK : $(basename "$ARCHIVE")"

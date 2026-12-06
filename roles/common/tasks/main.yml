@@ -1,7 +1,7 @@
 ---
 - name: Installer les paquets de base
   ansible.builtin.apt:
-    name: [ca-certificates, curl, rsync, tar, procps]
+    name: [ca-certificates, curl, rsync, tar, procps, openssh-client]
     state: present
     update_cache: true
 

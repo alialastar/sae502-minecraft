@@ -1,0 +1,19 @@
+---
+# Sauvegarde à la demande, puis mise à jour de la date affichée sur le portail.
+# Usage : ./run.sh ansible-playbook backup.yml
+- name: Sauvegarder le monde Minecraft
+  hosts: mc
+  tasks:
+    - name: Lancer la sauvegarde (RCON, tar, rsync, purge)
+      ansible.builtin.command: /usr/local/bin/backup-world
+      register: sauvegarde
+      changed_when: true
+
+    - name: Résultat
+      ansible.builtin.debug:
+        msg: "{{ sauvegarde.stdout }}"
+
+- name: Mettre à jour le portail
+  hosts: web
+  roles:
+    - portail

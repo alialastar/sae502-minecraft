@@ -1,0 +1,36 @@
+---
+# Côté CT-mc : la clé, le script de sauvegarde, et une première sauvegarde.
+- name: Créer le dossier SSH de root
+  ansible.builtin.file:
+    path: /root/.ssh
+    state: directory
+    mode: "0700"
+
+- name: Installer la clé privée dédiée aux sauvegardes
+  ansible.builtin.copy:
+    src: "{{ playbook_dir }}/keys/id_backup"
+    dest: /root/.ssh/id_backup
+    mode: "0600"
+
+- name: Créer le dossier temporaire des archives
+  ansible.builtin.file:
+    path: "{{ backup_staging_dir }}"
+    state: directory
+    mode: "0755"
+
+- name: Installer le script de sauvegarde (modèle Jinja2)
+  ansible.builtin.template:
+    src: backup_world.sh.j2
+    dest: /usr/local/bin/backup-world
+    mode: "0755"
+
+- name: Chercher les archives déjà présentes sur CT-backup
+  ansible.builtin.find:
+    paths: "{{ backup_dir }}"
+    patterns: "world_*.tar.gz"
+  delegate_to: "{{ groups['backup'][0] }}"
+  register: backup_existing
+
+- name: Faire une première sauvegarde (ou si backup_force est vrai)
+  ansible.builtin.command: /usr/local/bin/backup-world
+  when: backup_force | bool or backup_existing.matched == 0

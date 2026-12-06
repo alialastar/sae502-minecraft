@@ -1,0 +1,19 @@
+---
+# Côté CT-backup : l'utilisateur et le dossier qui reçoivent les sauvegardes.
+- name: Créer l'utilisateur de sauvegarde
+  ansible.builtin.user:
+    name: "{{ backup_user }}"
+    shell: /bin/bash
+    create_home: true
+
+- name: Autoriser la clé dédiée aux sauvegardes
+  ansible.posix.authorized_key:
+    user: "{{ backup_user }}"
+    key: "{{ lookup('ansible.builtin.file', playbook_dir ~ '/keys/id_backup.pub') }}"
+
+- name: Créer le dossier des sauvegardes
+  ansible.builtin.file:
+    path: "{{ backup_dir }}"
+    state: directory
+    owner: "{{ backup_user }}"
+    mode: "0750"

@@ -1,0 +1,4 @@
+---
+# Exemple : le vrai fichier vault.yml est chiffré avec Ansible Vault.
+# Pour en créer un : ansible-vault create group_vars/all/vault.yml
+vault_rcon_password: "mot-de-passe-rcon-a-choisir"

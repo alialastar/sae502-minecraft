@@ -1,0 +1,53 @@
+---
+# Vérifications de bout en bout. Usage : ./run.sh ansible-playbook test.yml
+- name: Tests réseau depuis CT-manager
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  tasks:
+    - name: Le port Minecraft répond sur CT-mc
+      ansible.builtin.wait_for:
+        host: "{{ ip_mc }}"
+        port: "{{ mc_port }}"
+        timeout: 10
+
+    - name: La page du portail répond sur CT-web
+      ansible.builtin.uri:
+        url: "http://{{ ip_web }}/"
+        return_content: true
+      register: portail
+
+    - name: Le portail affiche la version de Minecraft
+      ansible.builtin.assert:
+        that: mc_version in portail.content
+        success_msg: "Portail OK : la version {{ mc_version }} est affichée"
+
+- name: Test RCON sur CT-mc
+  hosts: mc
+  gather_facts: false
+  tasks:
+    - name: Le serveur répond à une commande RCON
+      ansible.builtin.command: /usr/local/bin/mc-rcon list
+      register: rcon
+      changed_when: false
+
+    - name: La réponse RCON est correcte
+      ansible.builtin.assert:
+        that: "'players online' in rcon.stdout"
+        success_msg: "RCON OK : {{ rcon.stdout }}"
+
+- name: Test de présence d'une sauvegarde récente sur CT-backup
+  hosts: backup
+  gather_facts: false
+  tasks:
+    - name: Chercher les sauvegardes de moins de 1 jour
+      ansible.builtin.find:
+        paths: "{{ backup_dir }}"
+        patterns: "world_*.tar.gz"
+        age: "-1d"
+      register: recentes
+
+    - name: Il existe au moins une sauvegarde récente
+      ansible.builtin.assert:
+        that: recentes.matched > 0
+        success_msg: "Sauvegarde OK : {{ recentes.matched }} archive(s) de moins de 1 jour"

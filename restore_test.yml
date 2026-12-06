@@ -1,0 +1,51 @@
+---
+# Test de restauration : on extrait la dernière sauvegarde dans un dossier
+# temporaire et on vérifie que le monde (level.dat) est bien présent.
+# Usage : ./run.sh ansible-playbook restore_test.yml
+- name: Test de restauration de la dernière sauvegarde
+  hosts: backup
+  gather_facts: false
+  tasks:
+    - name: Chercher les sauvegardes
+      ansible.builtin.find:
+        paths: "{{ backup_dir }}"
+        patterns: "world_*.tar.gz"
+      register: archives
+
+    - name: Il y a au moins une sauvegarde
+      ansible.builtin.assert:
+        that: archives.matched > 0
+        fail_msg: "Aucune sauvegarde à restaurer"
+
+    - name: Retenir la plus récente
+      ansible.builtin.set_fact:
+        derniere: "{{ (archives.files | sort(attribute='mtime') | last).path }}"
+
+    - name: Restaurer dans un dossier temporaire puis vérifier
+      block:
+        - name: Créer un dossier temporaire
+          ansible.builtin.tempfile:
+            state: directory
+          register: tmp
+
+        - name: Extraire l'archive
+          ansible.builtin.unarchive:
+            src: "{{ derniere }}"
+            dest: "{{ tmp.path }}"
+            remote_src: true
+
+        - name: Chercher le fichier du monde (level.dat)
+          ansible.builtin.stat:
+            path: "{{ tmp.path }}/world/level.dat"
+          register: niveau
+
+        - name: Le monde restauré est valide
+          ansible.builtin.assert:
+            that: niveau.stat.exists and niveau.stat.size > 0
+            success_msg: "Restauration OK : {{ derniere }} contient bien le monde (level.dat)"
+      always:
+        - name: Supprimer le dossier temporaire
+          ansible.builtin.file:
+            path: "{{ tmp.path }}"
+            state: absent
+          when: tmp.path is defined

@@ -1,0 +1,15 @@
+---
+# Toutes les variables du projet sont ici.
+# Pour changer le comportement du déploiement, on modifie ce fichier,
+# jamais les tâches des rôles.
+
+# --- Réseau Docker (créé par infra.yml) ---
+docker_network_name: infra_LAN_AL
+docker_subnet: "192.168.60.0/24"
+ip_manager: "192.168.60.10"
+ip_web: "192.168.60.11"
+ip_mc: "192.168.60.21"
+ip_backup: "192.168.60.30"
+
+# Port de l'hôte sur lequel le portail web est publié (80 dans le conteneur)
+portal_public_port: 8080

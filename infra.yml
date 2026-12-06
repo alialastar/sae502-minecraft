@@ -1,0 +1,80 @@
+---
+# Crée l'infrastructure Docker : images, réseau, 4 conteneurs.
+# À lancer sur la machine hôte (ici Ubuntu/WSL ; plus tard la VM).
+- name: Infrastructure Docker (réseau, images, conteneurs)
+  hosts: localhost
+  connection: local
+  gather_facts: false
+
+  vars:
+    ssh_pubkey: "{{ lookup('ansible.builtin.file', playbook_dir ~ '/keys/id_ed25519.pub') }}"
+    conteneurs:
+      - name: ct-manager
+        image: "sae502-manager:1.0"
+        ip: "{{ ip_manager }}"
+        ports: []
+        volumes: ["{{ playbook_dir }}:/sae502"]      # le dépôt est visible dans CT-manager
+      - name: ct-web
+        image: "sae502-base:1.0"
+        ip: "{{ ip_web }}"
+        ports: ["{{ portal_public_port }}:80"]                           # portail web : 8080 -> 80
+        volumes: []
+      - name: ct-mc
+        image: "sae502-base:1.0"
+        ip: "{{ ip_mc }}"
+        ports: ["25565:25565"]                       # port du jeu
+        volumes: ["sae502_mc_data:/opt/minecraft"]   # le monde survit à la recréation du conteneur
+      - name: ct-backup
+        image: "sae502-base:1.0"
+        ip: "{{ ip_backup }}"
+        ports: []
+        volumes: ["sae502_backup_data:/srv/backups"] # les sauvegardes aussi
+
+  tasks:
+    - name: Construire l'image de base
+      community.docker.docker_image:
+        name: sae502-base
+        tag: "1.0"
+        source: build
+        build:
+          path: "{{ playbook_dir }}/docker"
+          dockerfile: Dockerfile
+
+    - name: Construire l'image de CT-manager
+      community.docker.docker_image:
+        name: sae502-manager
+        tag: "1.0"
+        source: build
+        build:
+          path: "{{ playbook_dir }}/docker"
+          dockerfile: Dockerfile.manager
+
+    - name: Créer le réseau Docker dédié
+      community.docker.docker_network:
+        name: "{{ docker_network_name }}"
+        ipam_config:
+          - subnet: "{{ docker_subnet }}"
+
+    - name: Créer et démarrer les 4 conteneurs
+      community.docker.docker_container:
+        name: "{{ item.name }}"
+        hostname: "{{ item.name }}"
+        image: "{{ item.image }}"
+        state: started
+        restart_policy: unless-stopped
+        networks:
+          - name: "{{ docker_network_name }}"
+            ipv4_address: "{{ item.ip }}"
+        published_ports: "{{ item.ports }}"
+        volumes: "{{ item.volumes }}"
+        env:
+          AUTH_KEY: "{{ ssh_pubkey }}"
+      loop: "{{ conteneurs }}"
+      loop_control:
+        label: "{{ item.name }}"
+
+    - name: Donner la clé privée SSH à CT-manager
+      community.docker.docker_container_exec:
+        container: ct-manager
+        argv: [install, -D, -m, "600", /sae502/keys/id_ed25519, /root/.ssh/id_ed25519]
+      changed_when: false

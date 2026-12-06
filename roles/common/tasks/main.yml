@@ -1,0 +1,16 @@
+---
+- name: Installer les paquets de base
+  ansible.builtin.apt:
+    name: [ca-certificates, curl, rsync, tar, procps]
+    state: present
+    update_cache: true
+
+- name: Durcir sshd (connexion par clé uniquement)
+  ansible.builtin.copy:
+    dest: /etc/ssh/sshd_config.d/10-sae502.conf
+    content: |
+      PasswordAuthentication no
+      PermitRootLogin prohibit-password
+      PubkeyAuthentication yes
+    mode: "0644"
+  notify: Recharger sshd

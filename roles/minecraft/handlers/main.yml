@@ -1,0 +1,22 @@
+---
+# Minecraft réécrit server.properties à chaque démarrage. Ansible compare donc
+# le modèle (server.properties.ansible) et non le fichier final, puis le copie
+# et redémarre le serveur seulement si le modèle a changé.
+- name: Appliquer la configuration
+  ansible.builtin.copy:
+    src: "{{ mc_dir }}/server.properties.ansible"
+    dest: "{{ mc_dir }}/server.properties"
+    remote_src: true
+    owner: minecraft
+    group: minecraft
+    mode: "0600"
+  notify: Redémarrer Minecraft
+
+- name: Arrêter Minecraft
+  ansible.builtin.command: >-
+    start-stop-daemon --stop --pidfile {{ mc_pidfile }} --retry 30 --oknodo
+  listen: Redémarrer Minecraft
+
+- name: Relancer Minecraft
+  ansible.builtin.command: "{{ mc_start_cmd }}"
+  listen: Redémarrer Minecraft

@@ -1,0 +1,11 @@
+---
+# Point d'entrée du déploiement. Ordre : common avant tout, puis minecraft.
+- name: Socle commun (les 3 machines)
+  hosts: all
+  roles:
+    - common
+
+- name: Serveur Minecraft
+  hosts: mc
+  roles:
+    - minecraft

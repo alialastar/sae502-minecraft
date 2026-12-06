@@ -1,0 +1,87 @@
+---
+- name: Installer Java
+  ansible.builtin.apt:
+    name: "{{ mc_java_package }}"
+    state: present
+    update_cache: true
+
+- name: Créer l'utilisateur minecraft
+  ansible.builtin.user:
+    name: minecraft
+    system: true
+    create_home: false
+    shell: /usr/sbin/nologin
+
+- name: Créer le dossier du serveur
+  ansible.builtin.file:
+    path: "{{ mc_dir }}"
+    state: directory
+    owner: minecraft
+    group: minecraft
+    mode: "0755"
+
+# Source officielle : Mojang publie, pour chaque version, l'URL du jar et son empreinte SHA1.
+- name: Lire le manifeste des versions Mojang
+  ansible.builtin.uri:
+    url: https://piston-meta.mojang.com/mc/game/version_manifest_v2.json
+    return_content: true
+  register: mc_manifest
+
+- name: Trouver la fiche de la version demandée
+  ansible.builtin.set_fact:
+    mc_version_url: "{{ (mc_manifest.json.versions | selectattr('id', 'equalto', mc_version) | list | first).url }}"
+
+- name: Lire la fiche de la version (URL du jar et empreinte)
+  ansible.builtin.uri:
+    url: "{{ mc_version_url }}"
+    return_content: true
+  register: mc_meta
+
+- name: Télécharger server.jar en vérifiant l'empreinte SHA1
+  ansible.builtin.get_url:
+    url: "{{ mc_meta.json.downloads.server.url }}"
+    dest: "{{ mc_dir }}/server.jar"
+    checksum: "sha1:{{ mc_meta.json.downloads.server.sha1 }}"
+    mode: "0644"
+
+- name: Accepter l'EULA
+  ansible.builtin.copy:
+    dest: "{{ mc_dir }}/eula.txt"
+    content: "eula=true\n"
+    owner: minecraft
+    group: minecraft
+    mode: "0644"
+
+- name: Générer la configuration du serveur (modèle Jinja2, mot de passe RCON du Vault)
+  ansible.builtin.template:
+    src: server.properties.j2
+    dest: "{{ mc_dir }}/server.properties.ansible"
+    owner: minecraft
+    group: minecraft
+    mode: "0600"
+  notify: Appliquer la configuration
+
+- name: Installer le client RCON
+  ansible.builtin.copy:
+    src: mc-rcon
+    dest: /usr/local/bin/mc-rcon
+    mode: "0755"
+
+- name: Appliquer la configuration avant le démarrage
+  ansible.builtin.meta: flush_handlers
+
+- name: Le serveur tourne-t-il ?
+  ansible.builtin.command: start-stop-daemon --status --pidfile {{ mc_pidfile }}
+  register: mc_status
+  failed_when: false
+  changed_when: false
+
+- name: Démarrer le serveur s'il est arrêté
+  ansible.builtin.command: "{{ mc_start_cmd }}"
+  when: mc_status.rc != 0
+
+- name: Attendre que le serveur accepte les joueurs
+  ansible.builtin.wait_for:
+    host: 127.0.0.1
+    port: "{{ mc_port }}"
+    timeout: 300

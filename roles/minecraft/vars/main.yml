@@ -1,0 +1,7 @@
+---
+mc_pidfile: "{{ mc_dir }}/minecraft.pid"
+# Pas de systemd : on lance Java en arrière-plan avec start-stop-daemon.
+mc_start_cmd: >-
+  start-stop-daemon --start --background --make-pidfile
+  --pidfile {{ mc_pidfile }} --chuid minecraft --chdir {{ mc_dir }}
+  --exec /usr/bin/java -- -Xmx{{ mc_memory }} -Xms512M -jar server.jar nogui

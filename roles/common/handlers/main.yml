@@ -1,0 +1,5 @@
+---
+# Pas de systemd dans les conteneurs : on recharge sshd avec un signal HUP.
+- name: Recharger sshd
+  ansible.builtin.shell: kill -HUP "$(cat /run/sshd.pid)"
+  changed_when: true

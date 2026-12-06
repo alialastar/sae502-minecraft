@@ -1,0 +1,12 @@
+# Fichier généré par Ansible (rôle minecraft) : ne pas modifier à la main.
+server-port={{ mc_port }}
+motd={{ mc_motd }}
+max-players={{ mc_max_players }}
+gamemode={{ mc_gamemode }}
+difficulty={{ mc_difficulty }}
+view-distance={{ mc_view_distance }}
+online-mode={{ mc_online_mode | lower }}
+enable-rcon=true
+rcon.port={{ mc_rcon_port }}
+rcon.password={{ mc_rcon_password }}
+broadcast-rcon-to-ops=false
